@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel Template – Owerri (Supabase)</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#12263A;--bg:#F6F8FA;--card:#fff;--line:#DDE3EA;--mute:#5B6B7B;--gold:#F2A900;--teal:#1F7A6D;--red:#B3261E}
+@media (prefers-color-scheme:dark){:root{--ink:#E8EEF4;--bg:#0E1822;--card:#16232F;--line:#2A3A49;--mute:#9FB0C0}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 "Source Sans 3",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;margin:0}
+.demo{display:flex;gap:8px;padding:10px 16px;background:#12263A;position:sticky;top:0;z-index:5;align-items:center}
+.demo span{color:#fff;font-size:13px;margin-right:auto}
+.demo button{border:0;border-radius:99px;padding:7px 14px;font:600 14px inherit;cursor:pointer;background:transparent;color:#fff}
+.demo button.on{background:var(--gold);color:#12263A}
+main{max-width:980px;margin:0 auto;padding:0 16px 64px}
+.hero{padding:48px 0 28px}
+.hero h1{font-size:clamp(34px,7vw,60px);max-width:14ch}
+.hero p{color:var(--mute);max-width:46ch;margin:14px 0 22px}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--ink)}
+.btn{background:var(--gold);color:#12263A;border:0;border-radius:8px;padding:11px 18px;font:600 16px inherit;cursor:pointer}
+.btn.alt{background:var(--teal);color:#fff}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin:16px 0 40px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.room .ph{height:130px;display:flex;align-items:flex-end;padding:12px;color:#fff;font:700 20px "Bricolage Grotesque",sans-serif}
+.room .b{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.price{font:700 22px "Bricolage Grotesque",sans-serif}.price small{font:400 14px "Source Sans 3";color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--mute)}
+.rev{background:var(--card);border-left:4px solid var(--gold);padding:14px 16px;border-radius:8px;margin-bottom:12px}
+.rev b{display:block;margin-top:6px;font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:640px){.two{grid-template-columns:1fr}}
+dialog{border:0;border-radius:14px;padding:22px;width:min(460px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}dialog form{display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.stat b{font:700 28px "Bricolage Grotesque"}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+.pill{padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600}
+.pending{background:#FFE9B0;color:#5c4200}.confirmed{background:#CDEEE7;color:#0b4a40}.cancelled{background:#F8D4D1;color:#7a1510}
+.check li{margin:6px 0}.empty{padding:24px;text-align:center;color:var(--mute)}
+.warn{background:#F8D4D1;color:#7a1510;padding:14px 16px;font-weight:600}
+footer{color:var(--mute);font-size:14px;padding:24px 0}
+</style>
+</head>
+<body>
+<div class="demo">
+  <span>Prototype</span>
+  <button id="tg" class="on" onclick="show('guest')">Guest website</button>
+  <button id="to" onclick="show('owner')">Owner dashboard</button>
+</div>
+<main id="guest"></main>
+<main id="owner" hidden></main>
+
+<dialog id="dlg">
+  <form id="bf">
+    <h2 id="dt">Book a room</h2>
+    <div><label for="gn">Your name</label><input id="gn" required></div>
+    <div><label for="gp">Phone (WhatsApp)</label><input id="gp" type="tel" required placeholder="0803 000 0000"></div>
+    <div class="two"><div><label for="ci">Check-in</label><input id="ci" type="date" required></div><div><label for="co">Check-out</label><input id="co" type="date" required></div></div>
+    <div id="sum" style="color:var(--mute)" aria-live="polite"></div>
+    <button class="btn" id="sendbtn" type="submit">Send booking request</button>
+    <button class="btn ghost" type="button" onclick="dlg.close()">Close</button>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ===== 1. PASTE YOUR TWO SUPABASE VALUES HERE ===== */
+const SUPABASE_URL = "https://rtgggphdtlnsjmwynkln.supabase.co";      // looks like https://abcdxyz.supabase.co
+const SUPABASE_KEY = "sb_publishable_a84y_4U1S4yM_E8-1UGlEg_GYQAsmDQ";  // starts with sb_publishable_ (or the older anon key)
+
+/* ===== 2. EDIT THIS: your hotel's details ===== */
+const HOTEL = {
+  name: "Heritage Court Hotel",
+  tagline: "Quiet rooms in the heart of Owerri",
+  blurb: "Ten minutes from Imo Airport. Generator backup, fast Wi-Fi and a restaurant open until 11pm.",
+  whatsapp: "2348030000000",   // country code, no + and no leading 0
+  address: "12 Douglas Road, Owerri, Imo State",
+  rooms: [],                   // loaded from Supabase
+  reviews: [
+    {t:"Clean rooms and the power never went off. Will stay again.", n:"Chika O."},
+    {t:"Staff replied on WhatsApp within minutes and the airport pickup was on time.", n:"Emeka N."}
+  ]
+};
+
+/* ===== 3. Helpers ===== */
+const $=id=>document.getElementById(id), naira=n=>"₦"+Number(n).toLocaleString("en-NG");
+const nights=(a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/864e5));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dlg=$("dlg");
+let db=null, bookings=[], picked=null, signedIn=false;
+
+/* ===== 4. Database calls ===== */
+async function loadRooms(){
+  const {data,error}=await db.from("rooms").select("id,name,price,tags,color,is_listed").order("id");
+  if(error){console.error("loadRooms:",error);return}
+  HOTEL.rooms=data.map(r=>({id:r.id,name:r.name,price:r.price,color:r.color,tags:r.tags||[],on:r.is_listed}));
+}
+async function loadBookings(){
+  const {data,error}=await db.from("bookings").select("id,guest_name,phone,room_name,check_in,check_out,total,status,created_at").order("created_at",{ascending:false});
+  if(error){console.error("loadBookings:",error);bookings=[];return}
+  bookings=data.map(b=>({id:b.id,guest:b.guest_name,phone:b.phone,room:b.room_name,in:b.check_in,out:b.check_out,total:b.total,status:b.status}));
+}
+async function setStatus(id,s){
+  const {error}=await db.from("bookings").update({status:s}).eq("id",id);
+  if(error)console.error("setStatus:",error);
+  await loadBookings();renderOwner();
+}
+async function toggleRoom(id){
+  const r=HOTEL.rooms.find(r=>r.id===id);
+  const {error}=await db.from("rooms").update({is_listed:!r.on}).eq("id",id);
+  if(error)console.error("toggleRoom:",error);
+  await loadRooms();renderOwner();renderGuest();
+}
+async function login(){
+  const {error}=await db.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
+  if(error){$("lerr").textContent="Wrong email or password.";return}
+  signedIn=true;await loadRooms();await loadBookings();renderOwner();renderGuest();
+}
+async function logout(){
+  await db.auth.signOut();signedIn=false;bookings=[];
+  await loadRooms();renderOwner();renderGuest();
+}
+
+/* ===== 5. Guest website ===== */
+function renderGuest(){
+  $("guest").innerHTML=`
+  <section class="hero">
+    <h1>${esc(HOTEL.name)}</h1>
+    <p>${esc(HOTEL.tagline)}. ${esc(HOTEL.blurb)}</p>
+    <a class="btn alt" style="text-decoration:none;display:inline-block" href="https://wa.me/${HOTEL.whatsapp}?text=${encodeURIComponent("Hello, I'd like to ask about a room.")}">Chat on WhatsApp</a>
+  </section>
+  <h2>Rooms and rates</h2>
+  <div class="grid">${HOTEL.rooms.filter(r=>r.on).map(r=>`
+    <article class="room"><div class="ph" style="background:${esc(r.color)}">${esc(r.name)}</div>
+    <div class="b"><div class="price">${naira(r.price)} <small>per night</small></div>
+    <div class="tags">${r.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+    <button class="btn" style="margin-top:auto" onclick="openBook(${r.id})">Request this room</button></div></article>`).join("")||'<p class="empty">No rooms are available right now. Message us on WhatsApp.</p>'}</div>
+  <h2>What guests say</h2><div style="margin-top:14px">${HOTEL.reviews.map(r=>`<div class="rev">${esc(r.t)}<b>${esc(r.n)}</b></div>`).join("")}</div>
+  <footer>${esc(HOTEL.address)}</footer>`;
+}
+function openBook(id){
+  picked=HOTEL.rooms.find(r=>r.id===id);
+  $("dt").textContent="Book the "+picked.name+" room";
+  const today=new Date().toISOString().slice(0,10);
+  $("ci").min=$("co").min=today;$("sum").textContent="";
+  dlg.showModal();
+}
+function updSum(){const n=nights($("ci").value,$("co").value);$("sum").textContent=n>0?`${n} night(s): ${naira(n*picked.price)}`:""}
+$("ci").onchange=$("co").onchange=updSum;
+
+$("bf").onsubmit=async e=>{
+  e.preventDefault();
+  const n=nights($("ci").value,$("co").value);
+  if(n<1){$("sum").textContent="Check-out must be after check-in.";return}
+  const row={guest_name:$("gn").value.trim(),phone:$("gp").value.trim(),room_name:picked.name,
+    check_in:$("ci").value,check_out:$("co").value,total:n*picked.price,status:"pending"};
+  const btn=$("sendbtn");btn.disabled=true;btn.textContent="Sending...";
+  const {error}=await db.from("bookings").insert(row);   // no .select(): guests are not allowed to read bookings
+  btn.disabled=false;btn.textContent="Send booking request";
+  if(error){console.error("insert booking:",error);$("sum").textContent="Could not send your request. Please message us on WhatsApp instead.";return}
+  const msg=`Hello ${HOTEL.name}, I'm ${row.guest_name}. I've requested the ${row.room_name} room from ${row.check_in} to ${row.check_out} (${n} nights, ${naira(row.total)}).`;
+  $("bf").reset();
+  $("sum").innerHTML=`Request sent. <a href="https://wa.me/${HOTEL.whatsapp}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Confirm on WhatsApp</a>`;
+  if(signedIn){await loadBookings();renderOwner()}
+};
+
+/* ===== 6. Owner dashboard ===== */
+function renderOwner(){
+  if(!signedIn){
+    $("owner").innerHTML=`<section class="hero" style="padding-bottom:16px"><h2>Owner login</h2></section>
+    <div style="max-width:340px;display:grid;gap:10px">
+    <div><label for="em">Email</label><input id="em" type="email" autocomplete="username"></div>
+    <div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    <button class="btn" onclick="login()">Log in</button><div id="lerr" style="color:var(--red)"></div></div>`;
+    return;
+  }
+  const c=s=>bookings.filter(b=>b.status===s).length;
+  const rev=bookings.filter(b=>b.status==="confirmed").reduce((a,b)=>a+b.total,0);
+  $("owner").innerHTML=`
+  <section class="hero" style="padding-bottom:0;display:flex;justify-content:space-between;align-items:center"><h2>Dashboard</h2><button class="btn ghost" onclick="logout()">Log out</button></section>
+  <div class="stats">
+    <div class="stat">Pending<br><b>${c("pending")}</b></div>
+    <div class="stat">Confirmed<br><b>${c("confirmed")}</b></div>
+    <div class="stat">Confirmed revenue<br><b>${naira(rev)}</b></div></div>
+  <h3>Booking requests</h3>
+  <div class="tw" style="margin:12px 0 28px">${bookings.length?`<table><tr><th>Guest</th><th>Room</th><th>Dates</th><th>Total</th><th>Status</th><th></th></tr>
+  ${bookings.map(b=>`<tr><td>${esc(b.guest)}<br><small>${esc(b.phone)}</small></td><td>${esc(b.room)}</td><td>${b.in} to ${b.out}</td><td>${naira(b.total)}</td>
+  <td><span class="pill ${b.status}">${b.status}</span></td>
+  <td><button class="btn alt" onclick="setStatus(${b.id},'confirmed')">Confirm</button> <button class="btn ghost" onclick="setStatus(${b.id},'cancelled')">Cancel</button></td></tr>`).join("")}</table>`
+  :'<div class="empty">No requests yet. Booking requests from the Guest website tab appear here.</div>'}</div>
+  <h3>Room availability</h3>
+  <div style="margin:12px 0 28px;display:grid;gap:8px">${HOTEL.rooms.map(r=>`<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px"><input type="checkbox" style="width:auto" ${r.on?"checked":""} onchange="toggleRoom(${r.id})"> ${esc(r.name)} (${naira(r.price)}) is ${r.on?"listed":"hidden"}</label>`).join("")}</div>
+  <h3>Get found on Google: checklist</h3>
+  <ul class="check"><li>Claim your Google Business Profile</li><li>Add 10 or more real photos</li><li>Add your WhatsApp number and exact map pin</li><li>Ask every checked-out guest for a Google review</li></ul>`;
+}
+function show(w){["guest","owner"].forEach(x=>$(x).hidden=x!==w);$("tg").classList.toggle("on",w==="guest");$("to").classList.toggle("on",w==="owner")}
+
+/* ===== 7. Start up ===== */
+(async()=>{
+  if(SUPABASE_URL.startsWith("PASTE")||SUPABASE_KEY.startsWith("PASTE")){
+    document.body.insertAdjacentHTML("afterbegin",'<div class="warn">Setup needed: paste your Supabase URL and publishable key near the top of the script.</div>');
+    renderGuest();renderOwner();return;
+  }
+  db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  await loadRooms();renderGuest();
+  const {data}=await db.auth.getSession();
+  if(data&&data.session){signedIn=true;await loadBookings()}
+  renderOwner();
+})();
+</script>
+</body>
+</html>
